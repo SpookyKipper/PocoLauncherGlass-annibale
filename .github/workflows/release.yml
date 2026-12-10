@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  zip:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Build module zip
+        run: zip -r PocoLauncherFullGlassUnlocked.zip module.prop *.sh webroot
+
+      - name: Attach to release
+        if: startsWith(github.ref, 'refs/tags/')
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          gh release view "$TAG" >/dev/null 2>&1 || gh release create "$TAG" --title "$TAG" --generate-notes
+          gh release upload "$TAG" PocoLauncherFullGlassUnlocked.zip --clobber
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: PocoLauncherFullGlassUnlocked
+          path: PocoLauncherFullGlassUnlocked.zip

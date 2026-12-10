@@ -1,0 +1,6 @@
+id=poco_folder_blur
+name=POCO Launcher Full Glass Unlocked
+version=v4
+versionCode=4
+author=Luigi Colantuono
+description=Unlocks native blur/glass in POCO Launcher 8.01.02.9248 by bind-mounting a patched copy of base.apk. The original APK is not modified. Settings in the WebUI.

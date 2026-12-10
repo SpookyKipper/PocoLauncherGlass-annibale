@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>POCO Launcher Glass/Blur</title>
+<style>
+  :root {
+    --bg: #f4f5f7; --card: #ffffff; --text: #16181d; --muted: #6b7280; --line: #e5e7eb;
+    --accent: #2563eb; --ok: #15803d; --warn: #b45309; --bad: #b91c1c; --chip: #eef2ff;
+  }
+  @media (prefers-color-scheme: dark) {
+    :root { --bg: #0f1115; --card: #181b21; --text: #e8eaee; --muted: #9aa1ad; --line: #2a2f38;
+      --accent: #6ea0ff; --ok: #4ade80; --warn: #fbbf24; --bad: #f87171; --chip: #1f2633; }
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font: 15px/1.45 system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    background: var(--bg); color: var(--text); padding: calc(env(safe-area-inset-top) + 16px) 14px 40px; }
+  h1 { font-size: 20px; margin: 4px 4px 2px; }
+  .sub { color: var(--muted); margin: 0 4px 16px; font-size: 13px; }
+  .card { background: var(--card); border: 1px solid var(--line); border-radius: 14px; padding: 14px 16px; margin-bottom: 14px; }
+  .card h2 { font-size: 13px; text-transform: uppercase; letter-spacing: .06em; color: var(--muted); margin: 0 0 10px; }
+  .row { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 9px 0; border-top: 1px solid var(--line); }
+  .row:first-of-type { border-top: 0; }
+  .row .lbl { flex: 1; min-width: 0; }
+  .row .lbl small { display: block; color: var(--muted); font-size: 12.5px; margin-top: 2px; }
+  .val { font-variant-numeric: tabular-nums; font-weight: 600; text-align: right; }
+  .ok { color: var(--ok); } .warn { color: var(--warn); } .bad { color: var(--bad); } .muted { color: var(--muted); }
+  .switch { position: relative; width: 46px; height: 28px; flex: none; }
+  .switch input { opacity: 0; width: 0; height: 0; }
+  .switch span { position: absolute; inset: 0; background: var(--line); border-radius: 99px; transition: .2s; }
+  .switch span::before { content: ""; position: absolute; width: 22px; height: 22px; left: 3px; top: 3px; background: #fff; border-radius: 50%; transition: .2s; box-shadow: 0 1px 3px rgba(0,0,0,.3); }
+  .switch input:checked + span { background: var(--accent); }
+  .switch input:checked + span::before { transform: translateX(18px); }
+  .btns { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  button { font: inherit; font-weight: 600; border: 1px solid var(--line); background: var(--chip); color: var(--text);
+    border-radius: 11px; padding: 11px 10px; cursor: pointer; }
+  button.primary { background: var(--accent); color: #fff; border-color: transparent; }
+  button:disabled { opacity: .5; }
+  .seg { display: flex; gap: 6px; }
+  .seg button { padding: 7px 12px; min-width: 40px; }
+  .seg button.on { background: var(--accent); color: #fff; border-color: transparent; }
+  pre { background: var(--bg); border: 1px solid var(--line); border-radius: 10px; padding: 10px; font-size: 12px;
+    white-space: pre-wrap; word-break: break-word; max-height: 260px; overflow: auto; margin: 0 0 10px; }
+  .note { font-size: 12.5px; color: var(--muted); margin: 8px 0 0; }
+</style>
+</head>
+<body>
+  <h1>POCO Launcher Glass/Blur</h1>
+  <p class="sub">Patch in memoria per POCO Launcher 8.01.02.9248. L'APK non viene modificato. Le patch si applicano all'avvio del launcher: cambiarle lo riavvia.</p>
+
+  <div class="card">
+    <h2>Stato</h2>
+    <div class="row"><div class="lbl">Launcher</div><div class="val" id="s-pid">…</div></div>
+    <div class="row"><div class="lbl">Patch blur<small id="s-applied"></small></div><div class="val" id="s-blur">…</div></div>
+    <div class="row"><div class="lbl">Patch lista nera</div><div class="val" id="s-bl">…</div></div>
+    <div class="row"><div class="lbl">Dispositivo<small id="s-devnote"></small></div><div class="val" id="s-dev">…</div></div>
+    <div class="row"><div class="lbl">Blur di sistema<small>settings secure background_blur_enable</small></div><div class="val" id="s-blurenable">…</div></div>
+  </div>
+
+  <div class="card">
+    <h2>Patch</h2>
+    <div class="row">
+      <div class="lbl">Sblocca blur<small>isBlurSupported → true. Abilita il blur/glass delle cartelle e degli altri elementi.</small></div>
+      <label class="switch"><input type="checkbox" id="c-PATCH_BLUR"><span></span></label>
+    </div>
+    <div class="row">
+      <div class="lbl">Ignora lista nera dispositivi<small>Serve solo se il tuo dispositivo è nella lista (blur a tre livelli della cartella aperta).</small></div>
+      <label class="switch"><input type="checkbox" id="c-PATCH_BLACKLIST"><span></span></label>
+    </div>
+    <div class="row">
+      <div class="lbl">Riparazione automatica<small>Se il sistema spegne e riaccende il blur (risparmio energetico, temperatura…), riavvia il launcher appena non lo stai usando, così il glass torna ovunque.</small></div>
+      <label class="switch"><input type="checkbox" id="c-AUTO_REPAIR"><span></span></label>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Azioni</h2>
+    <div class="btns">
+      <button class="primary" data-cmd="restart">Riavvia launcher</button>
+      <button data-cmd="remount">Rimonta patch</button>
+      <button data-cmd="unmount">Smonta patch</button>
+      <button id="b-reload">Aggiorna stato</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <h2>Stile materiale (sperimentale)</h2>
+    <div class="row">
+      <div class="lbl">material_style<small id="m-note">Il glass HyperOS (glassOs4) richiede 1.</small></div>
+      <div class="seg" id="m-seg">
+        <button data-m="0">0</button><button data-m="1">1</button><button data-m="2">2</button>
+      </div>
+    </div>
+    <div class="row">
+      <div class="lbl">Valore originale<small>Salvato alla prima modifica, ripristinato anche alla disinstallazione.</small></div>
+      <button id="m-restore">Ripristina</button>
+    </div>
+    <p class="note">È un'impostazione di sistema: può cambiare anche l'aspetto di altre parti di HyperOS. Dopo averla cambiata riavvia il launcher.</p>
+  </div>
+
+  <div class="card">
+    <h2>Log</h2>
+    <pre id="log">…</pre>
+    <div class="btns"><button id="b-log">Aggiorna log</button><button id="b-clear">Svuota log</button></div>
+  </div>
+
+<script>
+const MOD = "/data/adb/modules/poco_folder_blur";
+const CTL = `sh ${MOD}/ctl.sh`;
+let n = 0;
+function exec(cmd) {
+  return new Promise((resolve) => {
+    if (typeof ksu === "undefined") { resolve({ errno: 1, stdout: "", stderr: "API KernelSU non disponibile" }); return; }
+    const cb = `__cb_${Date.now()}_${n++}`;
+    window[cb] = (errno, stdout, stderr) => { delete window[cb]; resolve({ errno, stdout, stderr }); };
+    ksu.exec(cmd, "{}", cb);
+  });
+}
+function toast(msg) { try { ksu.toast(msg); } catch (e) { console.log(msg); } }
+const $ = (id) => document.getElementById(id);
+function setVal(id, text, cls) { const el = $(id); el.textContent = text; el.className = "val " + (cls || ""); }
+const stateText = { patched: ["attiva", "ok"], unpatched: ["non attiva", "muted"], mismatch: ["versione diversa", "bad"] };
+
+async function loadStatus() {
+  const r = await exec(`${CTL} status`);
+  const s = {};
+  r.stdout.split("\n").forEach((l) => { const i = l.indexOf("="); if (i > 0) s[l.slice(0, i)] = l.slice(i + 1).trim(); });
+  setVal("s-pid", s.pid ? `in esecuzione (pid ${s.pid})` : "non in esecuzione", s.pid ? "ok" : "warn");
+  if (s.libapp === "found") {
+    const b = stateText[s.state_blur] || [s.state_blur, ""]; setVal("s-blur", b[0], b[1]);
+    const l = stateText[s.state_blacklist] || [s.state_blacklist, ""]; setVal("s-bl", l[0], l[1]);
+    $("s-applied").textContent = s.applied ? `Copia patchata montata, ${s.applied}` : "";
+  } else {
+    const why = { mismatch: "versione del launcher diversa", original: "disattivata", guard: "smontata: il launcher crashava", failed: "mount fallito" };
+    setVal("s-blur", why[s.result] || "non montata", s.result === "original" ? "muted" : "bad");
+    $("s-applied").textContent = "";
+    setVal("s-bl", "—", "muted");
+  }
+  setVal("s-dev", s.device || "?", s.device_blacklisted === "1" ? "warn" : "");
+  $("s-devnote").textContent = s.device_blacklisted === "1"
+    ? "In lista nera: attiva \"Ignora lista nera\"." : "Non in lista nera.";
+  setVal("s-blurenable", s.blur_enable === "1" ? "attivo" : (s.blur_enable || "?"), s.blur_enable === "1" ? "ok" : "warn");
+  ["PATCH_BLUR", "PATCH_BLACKLIST", "AUTO_REPAIR"].forEach((k) => { $("c-" + k).checked = s[k] === "1"; });
+  document.querySelectorAll("#m-seg button").forEach((b) => b.classList.toggle("on", b.dataset.m === s.material_style));
+  $("m-note").textContent = `Attuale: ${s.material_style || "?"}` +
+    (s.material_orig ? ` · originale: ${s.material_orig}` : "") + ". Il glass HyperOS (glassOs4) richiede 1.";
+  $("m-restore").disabled = !s.material_orig;
+}
+async function loadLog() {
+  const r = await exec(`${CTL} log`);
+  $("log").textContent = r.stdout.trim() || "(vuoto)";
+  $("log").scrollTop = $("log").scrollHeight;
+}
+async function run(cmd, label) {
+  document.querySelectorAll("button").forEach((b) => (b.disabled = true));
+  const r = await exec(`${CTL} ${cmd}`);
+  const out = (r.stdout || r.stderr || "").trim();
+  toast(r.errno === 0 ? `${label}: ${out || "ok"}` : `${label}: errore ${out}`);
+  document.querySelectorAll("button").forEach((b) => (b.disabled = false));
+  await loadStatus(); await loadLog();
+}
+["PATCH_BLUR", "PATCH_BLACKLIST", "AUTO_REPAIR"].forEach((k) => {
+  $("c-" + k).addEventListener("change", (e) => run(`set ${k} ${e.target.checked ? 1 : 0}`, k));
+});
+document.querySelectorAll("[data-cmd]").forEach((b) => b.addEventListener("click", () => run(b.dataset.cmd, b.textContent)));
+document.querySelectorAll("#m-seg button").forEach((b) => b.addEventListener("click", () => run(`material ${b.dataset.m}`, "material_style")));
+$("m-restore").addEventListener("click", () => run("material restore", "Ripristino"));
+$("b-reload").addEventListener("click", () => { loadStatus(); loadLog(); });
+$("b-log").addEventListener("click", loadLog);
+$("b-clear").addEventListener("click", () => run("clearlog", "Log"));
+loadStatus(); loadLog();
+</script>
+</body>
+</html>
