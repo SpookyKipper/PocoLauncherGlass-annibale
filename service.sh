@@ -1,32 +1,43 @@
 #!/system/bin/sh
 MODDIR=${0%/*}
 . "$MODDIR/common.sh"
-load_config; save_config   # porta il file di configurazione alle chiavi della v4
+load_config; save_config  # porta il file di configurazione alle chiavi correnti
 
-# /data/app e' leggibile gia' a late_start; il launcher di solito parte dopo
+# aspetta il framework: il package manager deve essere pronto e il boot completato
 i=0
-while ! find_apk >/dev/null && [ $i -lt 240 ]; do sleep 0.5; i=$((i + 1)); done
+while { [ "$(getprop sys.boot_completed)" != 1 ] || ! find_apk >/dev/null; } && [ $i -lt 360 ]; do
+  sleep 0.5; i=$((i + 1))
+done
 before=$(launcher_pid)
 r=$(install_patch)
 log "avvio: $r"
-# partito prima del mount: ha in memoria l'APK originale, va riavviato una volta
+# partito prima del mount: ha in memoria l'APK originale, va riavviato
+# (riaprendo la home: cosi' il launcher gira gia' patchato e la guardia
+# sotto non vede falsi "processo assente")
 if [ "$r" = mounted ] && [ -n "$before" ]; then
   log "il launcher era gia' avviato (pid $before), lo riavvio"
-  restart_launcher 0
+  restart_launcher 1
 fi
 
-# protezione: se dopo il mount il launcher crasha di continuo, torno all'APK originale
+# protezione: se dopo il mount il launcher e' instabile, torno all'APK originale.
+# v4.2 conta anche i campioni senza processo a schermo acceso: un launcher che
+# muore sul nascere viene ricreato con pause crescenti e puo' non raggiungere
+# mai 5 pid distinti in 90 s (v4.1 in quel caso non interveniva).
 if [ "$r" = mounted ]; then
-  seen=""; n=0; t=0
+  seen=" "; pids=0; down=0; t=0
   while [ $t -lt 45 ]; do
     p=$(launcher_pid)
-    if [ -n "$p" ]; then case " $seen " in *" $p "*) ;; *) seen="$seen $p"; n=$((n + 1)) ;; esac; fi
+    if [ -n "$p" ]; then
+      case "$seen" in *" $p "*) ;; *) seen="$seen $p "; pids=$((pids + 1)) ;; esac
+    elif screen_on; then
+      down=$((down + 1))
+    fi
     sleep 2; t=$((t + 1))
   done
-  if [ $n -ge 5 ]; then
+  if [ $pids -ge 5 ] || [ $down -ge 15 ]; then
     unmount_all; write_state "$(find_apk)" guard
-    log "il launcher si e' riavviato $n volte in 90 s: smontata la copia patchata"
-    restart_launcher 0
+    log "guardia: launcher instabile ($pids pid distinti, $down campioni senza processo): copia smontata"
+    restart_launcher 1
   fi
 fi
 

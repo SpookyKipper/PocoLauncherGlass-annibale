@@ -1,6 +1,6 @@
 id=poco_folder_blur
 name=POCO Launcher Full Glass Unlocked
-version=v4
-versionCode=4
+version=v4.3-kipper
+versionCode=7
 author=Luigi Colantuono
-description=Unlocks native blur/glass in POCO Launcher 8.01.02.9248 by bind-mounting a patched copy of base.apk. The original APK is not modified. Settings in the WebUI.
+description=Unlocks native blur/glass in POCO Launcher 8.01.03.343 by bind-mounting a patched copy of base.apk. The original APK is not modified. Settings in the WebUI. v4.3: new patch table for launcher 8.01.03.343 (located by diffing the updated libapp.so against the old build structure). v4.2: shell-independent patch writer (octal literals + busybox printf), install lock against concurrent builds, copy reuse only if size and patch states check out, path-based unmount with force-stop and lazy fallback, crash guard that also detects a dead launcher, and patch-write errors logged.

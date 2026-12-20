@@ -132,7 +132,7 @@ async function loadStatus() {
     const l = stateText[s.state_blacklist] || [s.state_blacklist, ""]; setVal("s-bl", l[0], l[1]);
     $("s-applied").textContent = s.applied ? `Copia patchata montata, ${s.applied}` : "";
   } else {
-    const why = { mismatch: "versione del launcher diversa", original: "disattivata", guard: "smontata: il launcher crashava", failed: "mount fallito" };
+    const why = { mismatch: "versione del launcher diversa", original: "disattivata", guard: "smontata: il launcher crashava", failed: "mount fallito", busy: "altra operazione in corso" };
     setVal("s-blur", why[s.result] || "non montata", s.result === "original" ? "muted" : "bad");
     $("s-applied").textContent = "";
     setVal("s-bl", "—", "muted");

@@ -37,16 +37,18 @@ case $1 in
       PATCH_BLUR|PATCH_BLACKLIST)
         # la copia cambia: va rifatta, rimontata e il launcher riavviato
         r=$(install_patch); log "nuova configurazione: $r"
-        restart_launcher 1; echo "$r" ;;
+        case "$r" in mounted|original) restart_launcher 1 ;; esac
+        echo "$r" ;;
       *) echo ok ;;
     esac
     ;;
   apply|restart)
     restart_launcher 1; log "riavvio launcher richiesto"; echo ok ;;
   remount)
-    r=$(install_patch); restart_launcher 1; echo "$r" ;;
+    r=$(install_patch); case "$r" in mounted) restart_launcher 1 ;; esac; echo "$r" ;;
   unmount)
-    unmount_all; restart_launcher 1; echo ok ;;
+    unmount_all && restart_launcher 1 && echo ok || { restart_launcher 1; echo "ancora montato: guarda il log"; }
+    ;;
   material)
     val=$2
     case $val in
